@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.7.15 (December 06, 2026)
+
+Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.14...v0.7.15
+
+### Chores
+
+- update atlan framework dependencies (#953) (by @atlan-app-fleet[bot] in [a484e5e](https://github.com/atlanhq/atlan-openapi-app/commit/a484e5e))
+- lock file maintenance (#956) (by @atlan-app-fleet[bot] in [3647c27](https://github.com/atlanhq/atlan-openapi-app/commit/3647c27))
+- lock file maintenance (#957) (by @atlan-app-fleet[bot] in [5b3b63d](https://github.com/atlanhq/atlan-openapi-app/commit/5b3b63d))
+- lock file maintenance (#958) (by @atlan-app-fleet[bot] in [1691967](https://github.com/atlanhq/atlan-openapi-app/commit/1691967))
+- lock file maintenance (#959) (by @atlan-app-fleet[bot] in [c2ae740](https://github.com/atlanhq/atlan-openapi-app/commit/c2ae740))
+- update atlan framework dependencies (#960) (by @atlan-app-fleet[bot] in [a599da8](https://github.com/atlanhq/atlan-openapi-app/commit/a599da8))
+- lock file maintenance (#961) (by @atlan-app-fleet[bot] in [b0ba5f7](https://github.com/atlanhq/atlan-openapi-app/commit/b0ba5f7))
+- lock file maintenance (#962) (by @atlan-app-fleet[bot] in [e35ff77](https://github.com/atlanhq/atlan-openapi-app/commit/e35ff77))
+- lock file maintenance (#963) (by @atlan-app-fleet[bot] in [48813e2](https://github.com/atlanhq/atlan-openapi-app/commit/48813e2))
+
+
 ## v0.7.14 (December 01, 2026)
 
 Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.13...v0.7.14
