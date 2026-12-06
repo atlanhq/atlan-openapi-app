@@ -1616,7 +1616,7 @@ wheels = [
 
 [[package]]
 name = "openapi"
-version = "0.7.14"
+version = "0.7.15"
 source = { editable = "." }
 dependencies = [
     { name = "atlan-application-sdk" },
