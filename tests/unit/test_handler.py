@@ -849,12 +849,16 @@ class TestNamedCredentialRef:
             ),
             "crawler",
         )
-        preflight_input, _ = _gate_preflight_input(
-            gate_input,
-            [],
-            {"object_store": TestCloudCredentialProbe._creds()},
-            60,
-        )
+        by_name = {"object_store": TestCloudCredentialProbe._creds()}
+        try:  # application-sdk#5540 and later
+            from application_sdk.preflight.runner import ResolvedCredentials
+        except ImportError:
+            # Remove once the SDK pin includes application-sdk#5540 (FND-6208).
+            preflight_input, _ = _gate_preflight_input(gate_input, [], by_name, 60)
+        else:
+            preflight_input = _gate_preflight_input(
+                gate_input, ResolvedCredentials(by_name=by_name), 60
+            )
         out = await OpenAPIConnectorHandler().preflight_check(preflight_input)
         row = next(c for c in out.checks if c.name == "cloud_spec_credential_valid")
         assert row.passed
