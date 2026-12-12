@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.7.16 (December 12, 2026)
+
+Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.15...v0.7.16
+
+### Chores
+
+- update atlan framework dependencies (#973) (by @atlan-app-fleet[bot] in [ec2fce2](https://github.com/atlanhq/atlan-openapi-app/commit/ec2fce2))
+- update dependency app-contract-toolkit to v1 (#975) (by @atlan-app-fleet[bot] in [b8cf1df](https://github.com/atlanhq/atlan-openapi-app/commit/b8cf1df))
+- lock file maintenance (#977) (by @atlan-app-fleet[bot] in [942013f](https://github.com/atlanhq/atlan-openapi-app/commit/942013f))
+- lock file maintenance (#978) (by @atlan-app-fleet[bot] in [2b2de79](https://github.com/atlanhq/atlan-openapi-app/commit/2b2de79))
+- lock file maintenance (#979) (by @atlan-app-fleet[bot] in [689f093](https://github.com/atlanhq/atlan-openapi-app/commit/689f093))
+- lock file maintenance (#980) (by @atlan-app-fleet[bot] in [4561bdc](https://github.com/atlanhq/atlan-openapi-app/commit/4561bdc))
+- lock file maintenance (#981) (by @atlan-app-fleet[bot] in [e4cbe3b](https://github.com/atlanhq/atlan-openapi-app/commit/e4cbe3b))
+
+### Other Changes
+
+- test(preflight): build the gate input with ResolvedCredentials on SDKs that have it [FND-6208] (#976) (by @cmgrote in [4657d8b](https://github.com/atlanhq/atlan-openapi-app/commit/4657d8b))
+
+
 ## v0.7.15 (December 09, 2026)
 
 Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.14...v0.7.15
