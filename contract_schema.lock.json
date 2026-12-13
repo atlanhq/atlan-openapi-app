@@ -688,6 +688,20 @@
     },
     {
       "contract": "OpenAPIConnectorOutput",
+      "field": "fetch_failure_count",
+      "required": null,
+      "status": "active",
+      "type": "int"
+    },
+    {
+      "contract": "OpenAPIConnectorOutput",
+      "field": "fetch_failures_path",
+      "required": null,
+      "status": "active",
+      "type": "str"
+    },
+    {
+      "contract": "OpenAPIConnectorOutput",
       "field": "metrics",
       "required": null,
       "status": "active",
