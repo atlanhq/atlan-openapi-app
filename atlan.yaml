@@ -8,6 +8,14 @@ icon_url: http://assets.atlan.com/assets/apispec.png
 visibility: public
 build_tag: v1
 self_deployed_runtime: true
+names:
+  app: openapi
+  registered_app_name: openapi
+  step_name: openapi
+  workflow_type: openapi
+  task_queue_prefix: atlan-openapi
+  connector_config_name: atlan-connectors-openapi
+  persistent_name: openapi
 entrypoints:
 - name: openapi
   display_name: OpenAPI Spec Loader
