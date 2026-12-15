@@ -62,5 +62,14 @@
         "start_to_close_timeout_seconds": 259200
       }
     }
+  },
+  "names": {
+    "app": "openapi",
+    "registered_app_name": "openapi",
+    "step_name": "openapi",
+    "workflow_type": "openapi",
+    "task_queue_prefix": "atlan-openapi",
+    "connector_config_name": "atlan-connectors-openapi",
+    "persistent_name": "openapi"
   }
 }
