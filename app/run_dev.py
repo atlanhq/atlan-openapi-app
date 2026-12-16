@@ -56,12 +56,12 @@ Usage:
 """
 
 import asyncio
-import orjson
 import os
 from typing import Any
 
-from application_sdk.testing.mocks import MockSecretStore
+import msgspec
 from application_sdk.main import run_dev_combined
+from application_sdk.testing.mocks import MockSecretStore
 
 from app.connector import OpenAPIConnector
 
@@ -124,7 +124,7 @@ async def main() -> None:
     # Atlan credential for loading (optional)
     atlan_key = os.environ.get("ATLAN_API_KEY", "")
     if atlan_key:
-        secrets["atlan"] = orjson.dumps(
+        secrets["atlan"] = msgspec.json.encode(
             {
                 "type": "atlan_api_token",
                 "token": atlan_key,
@@ -149,7 +149,7 @@ async def main() -> None:
     # CLOUD path: build and reference the object-store credential. The URL path
     # fetches a public spec_url and never resolves a credential.
     if import_type == "CLOUD":
-        secrets[_SOURCE_CREDENTIAL_NAME] = orjson.dumps(
+        secrets[_SOURCE_CREDENTIAL_NAME] = msgspec.json.encode(
             _build_object_store_credential()
         ).decode()
         example_input["openapi_credential"] = {

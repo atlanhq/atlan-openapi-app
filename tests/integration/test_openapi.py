@@ -15,14 +15,14 @@ Run with:
 
 from __future__ import annotations
 
-import orjson
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+import msgspec
 import pytest
-
 from application_sdk.contracts.types import ConnectionRef
+
 from app.connector import OpenAPIConnector
 from app.contracts import (
     OpenAPIConnectorInput,
@@ -194,7 +194,7 @@ class TestOpenAPIConnectorExtraction:
             for line in f:
                 line = line.strip()
                 if line:
-                    record = orjson.loads(line)
+                    record = msgspec.json.decode(line)
                     if "typeName" in record:
                         type_names.add(record["typeName"])
         assert "Connection" not in type_names, (
@@ -222,7 +222,7 @@ class TestOpenAPIConnectorExtraction:
             for line in f:
                 line = line.strip()
                 if line:
-                    record = orjson.loads(line)
+                    record = msgspec.json.decode(line)
                     if "typeName" in record:
                         type_names.add(record["typeName"])
 
@@ -241,7 +241,7 @@ class TestOpenAPIConnectorExtraction:
                 line = line.strip()
                 if not line:
                     continue
-                record = orjson.loads(line)
+                record = msgspec.json.decode(line)
                 qn = record.get("attributes", {}).get("qualifiedName", "")
                 if not qn:
                     qn = record.get("qualifiedName", "")
@@ -274,7 +274,7 @@ class TestOpenAPIConnectorExtraction:
                 line = line.strip()
                 if not line:
                     continue
-                record = orjson.loads(line)
+                record = msgspec.json.decode(line)
                 qn = record.get("attributes", {}).get("qualifiedName", "")
                 if not qn:
                     qn = record.get("qualifiedName", "")

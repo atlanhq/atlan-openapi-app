@@ -10,11 +10,10 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock
 
-import orjson
+import msgspec
 import pytest
 
 from app.run_dev import _build_object_store_credential, main
-
 
 # ---------------------------------------------------------------------------
 # _build_object_store_credential
@@ -125,6 +124,6 @@ class TestMain:
         }
         credential_stores = kwargs["credential_stores"]
         secrets = credential_stores["default"]._secrets
-        atlan_secret = orjson.loads(secrets["atlan"])
+        atlan_secret = msgspec.json.decode(secrets["atlan"])
         assert atlan_secret["token"] == "atl-test-token"
         assert "openapi_source" in secrets

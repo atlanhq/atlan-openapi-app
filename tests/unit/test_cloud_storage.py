@@ -7,8 +7,7 @@ predicate has_valid_auth is tested here.
 
 from __future__ import annotations
 
-import orjson
-
+import msgspec
 
 from app.cloud_store import has_valid_auth
 
@@ -38,7 +37,9 @@ class TestHasValidAuth:
         creds = {
             "username": None,
             "password": None,
-            "extra": orjson.dumps({"aws_role_arn": "arn:aws:iam::123:role/x"}).decode(),
+            "extra": msgspec.json.encode(
+                {"aws_role_arn": "arn:aws:iam::123:role/x"}
+            ).decode(),
         }
         assert has_valid_auth(creds) is True
 
