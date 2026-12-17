@@ -11,7 +11,7 @@ import io
 import zipfile
 
 import httpx
-import orjson
+import msgspec
 import pytest
 import respx
 from application_sdk.errors import InvalidInputError
@@ -34,7 +34,7 @@ from app.errors import (
 # =============================================================================
 
 
-PETSTORE_JSON = orjson.dumps(
+PETSTORE_JSON = msgspec.json.encode(
     {
         "openapi": "3.0.4",
         "info": {"title": "Petstore", "version": "1.0.0"},
@@ -271,7 +271,9 @@ class TestFetchSpecZip:
         zip_bytes = _make_zip_bytes(
             {
                 "openapi.json": PETSTORE_JSON,
-                "config.json": orjson.dumps({"unrelated": "config", "version": 2}),
+                "config.json": msgspec.json.encode(
+                    {"unrelated": "config", "version": 2}
+                ),
             }
         )
         respx.get("https://example.com/bundle.zip").mock(

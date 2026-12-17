@@ -12,7 +12,7 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 
-import orjson
+import msgspec
 
 _PETSTORE_SPEC = {
     "openapi": "3.0.4",
@@ -37,7 +37,7 @@ class TestOpenAPIConnectorCloudWiring:
         from app.api_client import OpenAPIApiClient
 
         spec_path = tmp_path / "petstore.json"
-        spec_path.write_bytes(orjson.dumps(_PETSTORE_SPEC))
+        spec_path.write_bytes(msgspec.json.encode(_PETSTORE_SPEC))
 
         client = OpenAPIApiClient()
         try:
@@ -93,8 +93,8 @@ paths:
 
         zip_path = tmp_path / "specs.zip"
         with zipfile.ZipFile(zip_path, "w") as zf:
-            zf.writestr("spec1.json", orjson.dumps(spec1))
-            zf.writestr("spec2.json", orjson.dumps(spec2))
+            zf.writestr("spec1.json", msgspec.json.encode(spec1))
+            zf.writestr("spec2.json", msgspec.json.encode(spec2))
 
         client = OpenAPIApiClient()
         try:
@@ -109,11 +109,12 @@ paths:
 
     async def test_cloud_extract_from_local_file(self, tmp_path: Path) -> None:
         """Verify the full extract pipeline works with a local file path."""
-        from app.connector import _extract_spec_async
         from application_sdk.observability.logger_adaptor import get_logger
 
+        from app.connector import _extract_spec_async
+
         spec_path = tmp_path / "petstore.json"
-        spec_path.write_bytes(orjson.dumps(_PETSTORE_SPEC))
+        spec_path.write_bytes(msgspec.json.encode(_PETSTORE_SPEC))
 
         spec_file, path_file, spec_count, path_count = await _extract_spec_async(
             spec_url=str(spec_path),

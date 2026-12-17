@@ -13,7 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-import orjson
+import msgspec
 import pytest
 from application_sdk.contracts.storage import UploadRefsInput, UploadRefsOutput
 from application_sdk.contracts.types import ConnectionRef, FileReference, StorageTier
@@ -21,6 +21,7 @@ from application_sdk.credentials.errors import CredentialRoutingError
 from application_sdk.credentials.ref import CredentialRef
 from application_sdk.observability.logger_adaptor import get_logger
 
+from app.cloud_store import extra_is_malformed, has_valid_auth
 from app.connector import (
     OpenAPIConnector,
     _enc_hook,
@@ -28,7 +29,6 @@ from app.connector import (
     _iter_jsonl,
     _transform_blocking,
 )
-from app.cloud_store import extra_is_malformed, has_valid_auth
 from app.contracts import (
     DownloadCloudSpecInput,
     DownloadCloudSpecOutput,
@@ -118,7 +118,7 @@ def _base_input(**overrides: object) -> OpenAPIConnectorInput:
 
 def _write_spec(tmp_path: Path, spec: dict, name: str = "spec.json") -> str:
     p = tmp_path / name
-    p.write_bytes(orjson.dumps(spec))
+    p.write_bytes(msgspec.json.encode(spec))
     return str(p)
 
 
@@ -318,7 +318,7 @@ class TestExtractSpecNoAuth:
             "paths": {"/a": {"get": {}}, "/b": {"post": {}}},
         }
         local = tmp_path / "spec.json"
-        local.write_bytes(orjson.dumps(spec))
+        local.write_bytes(msgspec.json.encode(spec))
         connector = _make_connector()
         out = await connector.extract_spec(
             ExtractSpecInput(spec_url=str(local), connection_qualified_name=CONN_QN)
@@ -405,8 +405,8 @@ class TestExtractSpecMissingTitle:
         }
         zip_path = tmp_path / "specs.zip"
         with zipfile.ZipFile(zip_path, "w") as zf:
-            zf.writestr("good.json", orjson.dumps(good))
-            zf.writestr("bad.json", orjson.dumps(bad))
+            zf.writestr("good.json", msgspec.json.encode(good))
+            zf.writestr("bad.json", msgspec.json.encode(bad))
         _, _, spec_count, path_count = await _run(str(zip_path), tmp_path)
         assert spec_count == 1
         assert path_count == 1
@@ -563,7 +563,7 @@ class TestTransformBlocking:
             _LOGGER,
         )
         entities = [
-            orjson.loads(line)
+            msgspec.json.decode(line)
             for line in Path(result.output_file.local_path).read_bytes().splitlines()
         ]
         for entity in entities:

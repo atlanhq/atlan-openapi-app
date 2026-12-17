@@ -21,7 +21,7 @@ frontend, dynamicForm2/widget/*.vue):
 
 from __future__ import annotations
 
-import json
+import msgspec
 from pathlib import Path
 
 _GENERATED_CONFIG = Path(__file__).parents[2] / "app" / "generated" / "openapi.json"
@@ -33,7 +33,7 @@ _WRONG_CONNECTOR = "openapi"
 
 
 def _load_config() -> dict:
-    return json.loads(_GENERATED_CONFIG.read_text())
+    return msgspec.json.decode(_GENERATED_CONFIG.read_text())
 
 
 def _widget_ui(config: dict, key: str) -> dict:

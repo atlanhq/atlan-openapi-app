@@ -38,10 +38,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from unittest.mock import AsyncMock, patch
 
-import orjson
+import msgspec
 import pytest
 import pytest_asyncio
-
 from application_sdk.contracts.types import ConnectionRef
 from application_sdk.credentials.ref import CredentialRef
 from application_sdk.storage.cloud import CloudStore
@@ -153,7 +152,7 @@ async def seeded_container() -> str:
     )
     cloud_store = CloudStore(store, provider="adls")
 
-    spec_bytes = orjson.dumps(_PETSTORE_SPEC)
+    spec_bytes = msgspec.json.encode(_PETSTORE_SPEC)
     for key in ("single/petstore.json", "multi/specA.json", "multi/specB.json"):
         await cloud_store.upload_bytes(key, spec_bytes)
 
@@ -290,7 +289,7 @@ class TestAzureCloudDownloadWorkflow:
             for line in f:
                 line = line.strip()
                 if line:
-                    record = orjson.loads(line)
+                    record = msgspec.json.decode(line)
                     if "typeName" in record:
                         type_names.add(record["typeName"])
         assert "Connection" in type_names

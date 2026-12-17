@@ -24,10 +24,9 @@ import os
 # default name and the star-import below fails with
 # IntegrationEnvOrderingError. The root conftest loads before this one in
 # every invocation, including `pytest tests/integration`.
-
 from pathlib import Path
 
-import orjson
+import msgspec
 import pytest
 from application_sdk.testing.integration.fixtures import *  # noqa: F403
 from application_sdk.testing.integration.fixtures import AppExecutor
@@ -57,7 +56,7 @@ def integration_secrets(integration_source: str) -> dict[str, str]:
     if not integration_source:
         return {}
     return {
-        "openapi": orjson.dumps(
+        "openapi": msgspec.json.encode(
             {"type": "openapi", "auth_header": integration_source}
         ).decode()
     }

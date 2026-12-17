@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-import orjson
+import msgspec
 from application_sdk.errors.base import AppError, sanitize_cause_repr
 from application_sdk.observability.logger_adaptor import get_logger
 
@@ -52,12 +52,6 @@ def classify_store_failure(exc: BaseException) -> AppError | None:
     transient; extraction re-raises the original error. Guessing here would make
     the gate fail closed on an outage.
     """
-    from obstore.exceptions import (  # noqa: PLC0415 — native module, lazy
-        NotFoundError as ObstoreNotFoundError,
-        PermissionDeniedError as ObstorePermissionDeniedError,
-        UnauthenticatedError as ObstoreUnauthenticatedError,
-    )
-
     from application_sdk.storage.errors import (  # noqa: PLC0415
         StorageAuthError,
         StorageConfigError,
@@ -65,6 +59,9 @@ def classify_store_failure(exc: BaseException) -> AppError | None:
         StorageNotFoundError,
         StoragePermissionError,
     )
+    from obstore.exceptions import NotFoundError as ObstoreNotFoundError  # noqa: PLC0415 — native module, lazy
+    from obstore.exceptions import PermissionDeniedError as ObstorePermissionDeniedError
+    from obstore.exceptions import UnauthenticatedError as ObstoreUnauthenticatedError
 
     current: BaseException | None = exc
     seen: set[int] = set()
@@ -151,8 +148,8 @@ def _read_extra(credentials: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     malformed = False
     if isinstance(extra, str):
         try:
-            extra = orjson.loads(extra) if extra else {}
-        except orjson.JSONDecodeError as exc:
+            extra = msgspec.json.decode(extra) if extra else {}
+        except msgspec.DecodeError as exc:
             # DEBUG, because this runs on the preflight path too, where the
             # check row is the customer-facing record and the gate levels its
             # own outcome row. Each caller surfaces the fallback where its
@@ -160,8 +157,6 @@ def _read_extra(credentials: dict[str, Any]) -> tuple[dict[str, Any], bool]:
             # sanitize_cause_repr and ``exc_info`` stays off, because this
             # frame holds the plaintext credential and loguru's ``diagnose``
             # annotates frame variables into tracebacks (CONNECT-812 PF-17).
-            # orjson's message carries only a line/column position, never the
-            # payload.
             _logger.debug(
                 "credential 'extra' is not valid JSON; treating as no role auth: %s",
                 sanitize_cause_repr(exc),
