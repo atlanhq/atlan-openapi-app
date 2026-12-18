@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.7.17 (December 18, 2026)
+
+Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.16...v0.7.17
+
+### Refactoring
+
+- migrate to msgspec.json [FND-6482] (#991) (by @vaibhavatlan in [6def759](https://github.com/atlanhq/atlan-openapi-app/commit/6def759))
+
+### Chores
+
+- update dependency atlan-application-sdk to v3.66.0 (#992) (by @atlan-app-fleet[bot] in [80bdb68](https://github.com/atlanhq/atlan-openapi-app/commit/80bdb68))
+- lock file maintenance (#994) (by @atlan-app-fleet[bot] in [59fdda9](https://github.com/atlanhq/atlan-openapi-app/commit/59fdda9))
+- update atlan framework dependencies (#995) (by @atlan-app-fleet[bot] in [936a3bf](https://github.com/atlanhq/atlan-openapi-app/commit/936a3bf))
+
+
 ## v0.7.16 (December 16, 2026)
 
 Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.15...v0.7.16
