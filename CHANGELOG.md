@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.7.17 (December 23, 2026)
+
+Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.16...v0.7.17
+
+### Refactoring
+
+- migrate to msgspec.json [FND-6482] (#991) (by @vaibhavatlan in [6def759](https://github.com/atlanhq/atlan-openapi-app/commit/6def759))
+
+### Chores
+
+- update dependency atlan-application-sdk to v3.66.0 (#992) (by @atlan-app-fleet[bot] in [80bdb68](https://github.com/atlanhq/atlan-openapi-app/commit/80bdb68))
+- lock file maintenance (#994) (by @atlan-app-fleet[bot] in [59fdda9](https://github.com/atlanhq/atlan-openapi-app/commit/59fdda9))
+- update atlan framework dependencies (#995) (by @atlan-app-fleet[bot] in [936a3bf](https://github.com/atlanhq/atlan-openapi-app/commit/936a3bf))
+- lock file maintenance (#996) (by @atlan-app-fleet[bot] in [554de3b](https://github.com/atlanhq/atlan-openapi-app/commit/554de3b))
+- lock file maintenance (#997) (by @atlan-app-fleet[bot] in [40a4e6b](https://github.com/atlanhq/atlan-openapi-app/commit/40a4e6b))
+- update atlan framework dependencies (#998) (by @atlan-app-fleet[bot] in [50467c9](https://github.com/atlanhq/atlan-openapi-app/commit/50467c9))
+- lock file maintenance (#999) (by @atlan-app-fleet[bot] in [ad2aa17](https://github.com/atlanhq/atlan-openapi-app/commit/ad2aa17))
+
+
 ## v0.7.16 (December 16, 2026)
 
 Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.15...v0.7.16
