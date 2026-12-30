@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
+import tempfile
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -51,6 +52,12 @@ from app.errors import (
     UnknownImportTypeError,
 )
 
+
+@pytest.fixture(autouse=True)
+def _temporary_run_scratch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("application_sdk.constants.TEMPORARY_PATH", str(tmp_path))
+
+
 CONN_QN = "default/api/test-conn"
 _LOGGER = get_logger("test_connector")
 
@@ -66,6 +73,7 @@ def _make_connector() -> OpenAPIConnector:
         logger=_LOGGER,
         run_id="test-run",
         app_name="openapi",
+        workflow_id="test-wf",
         storage=None,
     )
     return connector
@@ -128,6 +136,7 @@ async def _run(spec_url: str, tmp_path: Path):
         connection_qualified_name=CONN_QN,
         auth_header="",
         logger=_LOGGER,
+        scratch_dir=str(tmp_path),
     )
 
 
@@ -326,6 +335,31 @@ class TestExtractSpecNoAuth:
         assert out.api_spec_count == 1
         assert out.api_path_count == 2
 
+    async def test_published_source_url_can_differ_from_fetch_url(
+        self, tmp_path: Path
+    ) -> None:
+        from app.api_types import OpenAPISpecRecord
+
+        spec = {
+            "openapi": "3.0.4",
+            "info": {"title": "CloudSource", "version": "1.0"},
+        }
+        local = tmp_path / "downloaded.json"
+        local.write_bytes(msgspec.json.encode(spec))
+        published_url = "/tmp/openapi-cloud-fixed/downloaded.json"
+
+        result = await _make_connector().extract_spec(
+            ExtractSpecInput(
+                spec_url=str(local),
+                source_url=published_url,
+                connection_qualified_name=CONN_QN,
+            )
+        )
+
+        records = list(_iter_jsonl(result.api_spec_file, OpenAPISpecRecord))
+        assert len(records) == 1
+        assert records[0].spec_url == published_url
+
     async def test_empty_spec_url_raises(self) -> None:
         connector = _make_connector()
         with pytest.raises(SpecUrlRequiredError):
@@ -496,6 +530,7 @@ class TestTransformBlocking:
                     workflow_run_at_ms=0,
                 ),
                 _LOGGER,
+                str(tmp_path),
             )
 
     async def test_create_emits_connection_and_all_records(
@@ -514,6 +549,7 @@ class TestTransformBlocking:
                 workflow_run_at_ms=1234,
             ),
             _LOGGER,
+            str(tmp_path),
         )
         assert result.api_spec_count == 1
         assert result.api_path_count == 2
@@ -536,6 +572,7 @@ class TestTransformBlocking:
                 workflow_run_at_ms=1234,
             ),
             _LOGGER,
+            str(tmp_path),
         )
         lines = Path(result.output_file.local_path).read_bytes().splitlines()
         # No connection row: 1 spec + 2 paths = 3 NDJSON rows
@@ -561,6 +598,7 @@ class TestTransformBlocking:
                 workflow_run_at_ms=1234,
             ),
             _LOGGER,
+            str(tmp_path),
         )
         entities = [
             msgspec.json.decode(line)
@@ -593,6 +631,7 @@ class TestDownloadCloudSpec:
             logger=_LOGGER,
             run_id="test-run",
             app_name="openapi",
+            workflow_id="test-wf",
             storage=storage,
             resolve_credential_raw=resolve_credential_raw,
         )
@@ -630,6 +669,47 @@ class TestDownloadCloudSpec:
         assert out.spec_files[0].local_path == "/tmp/x/openapi.json"
         fake_instance.download.assert_awaited_once()
         assert fake_instance.download.call_args.kwargs["key"] == "specs/openapi.json"
+
+    async def test_source_url_preserves_legacy_temp_path(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        downloaded_paths: list[Path] = []
+
+        async def _download(*, key: str, output_dir: str) -> list[Path]:
+            path = Path(output_dir) / Path(key).name
+            path.write_text('{"openapi":"3.0.4"}', encoding="utf-8")
+            downloaded_paths.append(path)
+            return [path]
+
+        fake_instance = SimpleNamespace(download=_download)
+        fake_cls = SimpleNamespace(from_credentials=lambda creds: fake_instance)
+        monkeypatch.setattr("application_sdk.storage.cloud.CloudStore", fake_cls)
+        connector = self._connector_with_context(
+            storage=None,
+            resolve_credential_raw=AsyncMock(
+                return_value={
+                    "authType": "s3",
+                    "username": "AKIA",
+                    "password": "secret",
+                    "extra": {},
+                }
+            ),
+        )
+
+        out = await connector.download_cloud_spec(
+            DownloadCloudSpecInput(
+                openapi_credential=CredentialRef(credential_guid="g1"),
+                spec_key="specs/openapi.json",
+            )
+        )
+
+        downloaded = downloaded_paths[0]
+        assert downloaded.is_file()
+        assert downloaded.is_relative_to(Path(connector.run_scratch_dir))
+        assert out.spec_files[0].local_path == str(downloaded)
+        assert out.source_urls == [
+            str(Path(tempfile.gettempdir()) / downloaded.parent.name / downloaded.name)
+        ]
 
     async def test_rejected_credential_raises_typed_with_severed_chain(
         self, monkeypatch: pytest.MonkeyPatch
@@ -842,6 +922,7 @@ class TestDownloadCloudSpecFailureTyping:
             logger=_LOGGER,
             run_id="test-run",
             app_name="openapi",
+            workflow_id="test-wf",
             storage=object(),
             resolve_credential_raw=AsyncMock(return_value=credential),
         )
@@ -1159,7 +1240,11 @@ class TestRunCloudPath:
                 spec_files=[
                     FileReference(local_path="/tmp/a.json"),
                     FileReference(local_path="/tmp/b.json"),
-                ]
+                ],
+                source_urls=[
+                    "/tmp/openapi-cloud-a/a.json",
+                    "/tmp/openapi-cloud-b/b.json",
+                ],
             )
         )
         connector.extract_spec = AsyncMock(  # type: ignore[method-assign]
@@ -1191,6 +1276,13 @@ class TestRunCloudPath:
         call_input = connector.download_cloud_spec.call_args.args[0]
         assert call_input.openapi_credential == cred_ref
         assert connector.extract_spec.await_count == 2
+        assert [
+            (call.args[0].spec_url, call.args[0].source_url)
+            for call in connector.extract_spec.await_args_list
+        ] == [
+            ("/tmp/a.json", "/tmp/openapi-cloud-a/a.json"),
+            ("/tmp/b.json", "/tmp/openapi-cloud-b/b.json"),
+        ]
         assert result.total_scanned == 4
 
 
@@ -1492,3 +1584,7 @@ class TestTransformTaskWrapper:
         assert result.api_spec_count == 1
         assert result.api_path_count == 1
         connector.run_in_thread.assert_awaited_once()
+        assert result.output_file is not None
+        output_path = Path(result.output_file.local_path)
+        assert output_path.is_relative_to(Path(connector.run_scratch_dir))
+        assert len(output_path.read_bytes().splitlines()) == 3

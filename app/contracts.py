@@ -121,6 +121,9 @@ class ExtractSpecInput(Input):
     spec_url: str = ""
     """URL to fetch the OpenAPI spec from."""
 
+    source_url: str = ""
+    """Source URL to publish on the APISpec, if different from spec_url."""
+
     connection_qualified_name: str = ""
     """Atlan connection QN — used to pre-compute APISpec and APIPath QNs."""
 
@@ -168,6 +171,9 @@ class DownloadCloudSpecOutput(Output):
 
     spec_files: Annotated[list[FileReference], MaxItems(1000)] = []
     """FileReferences for the downloaded spec files."""
+
+    source_urls: Annotated[list[str], MaxItems(1000)] = []
+    """Original local paths to publish on APISpec records, in spec_files order."""
 
 
 # =============================================================================
