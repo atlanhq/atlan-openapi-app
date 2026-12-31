@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7.19 (December 31, 2026)
+
+Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.18...v0.7.19
+
+### Chores
+
+- lock file maintenance (#1007) (by @atlan-app-fleet[bot] in [1d58989](https://github.com/atlanhq/atlan-openapi-app/commit/1d58989))
+
+
 ## v0.7.18 (December 30, 2026)
 
 Full Changelog: https://github.com/atlanhq/atlan-openapi-app/compare/v0.7.17...v0.7.18
