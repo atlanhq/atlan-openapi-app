@@ -121,6 +121,7 @@ paths:
             connection_qualified_name=_CLOUD_CONNECTION_QN,
             auth_header="",
             logger=get_logger("test"),
+            scratch_dir=str(tmp_path),
         )
 
         assert spec_count == 1

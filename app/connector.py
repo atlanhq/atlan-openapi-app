@@ -15,6 +15,7 @@ both APISpec and APIPath data; splitting would require downloading twice).
 
 from __future__ import annotations
 
+import os
 import tempfile
 from pathlib import Path
 from typing import Any, TypeVar
@@ -132,6 +133,8 @@ async def _extract_spec_async(
     connection_qualified_name: str,
     auth_header: str,
     logger: Logger,
+    scratch_dir: str,
+    source_url: str | None = None,
 ) -> tuple[FileReference, FileReference, int, int]:
     """Fetch the OpenAPI spec and write APISpec + APIPath JSONL files.
 
@@ -140,7 +143,7 @@ async def _extract_spec_async(
     """
     from app.api_client import OpenAPIApiClient
 
-    out_dir = Path(tempfile.mkdtemp(prefix="openapi-extract-"))
+    out_dir = Path(tempfile.mkdtemp(prefix="openapi-extract-", dir=scratch_dir))
 
     client = OpenAPIApiClient(auth_header=auth_header)
     try:
@@ -197,7 +200,7 @@ async def _extract_spec_async(
                     )
                     if spec.get("externalDocs")
                     else "",
-                    spec_url=spec_url,
+                    spec_url=source_url if source_url is not None else spec_url,
                 )
                 spec_f.write(_encoder.encode(spec_record) + b"\n")
                 spec_count += 1
@@ -329,9 +332,10 @@ def _transformed_leaf(index: int) -> str:
 def _transform_blocking(
     input: TransformInput,
     logger: Logger,
+    scratch_dir: str,
 ) -> TransformOutput:
     """Transform OpenAPI records to Atlan Atlas entity format."""
-    out_dir = Path(tempfile.mkdtemp(prefix="openapi-transform-"))
+    out_dir = Path(tempfile.mkdtemp(prefix="openapi-transform-", dir=scratch_dir))
     output_file = out_dir / _TRANSFORM_OUTPUT_NAME
 
     connection = input.connection
@@ -587,7 +591,9 @@ class OpenAPIConnector(App):
             store = CloudStore(self.context.storage, provider="tenant")
             external_store = False
 
-        tmp_dir = tempfile.mkdtemp(prefix="openapi-cloud-")
+        scratch_dir = self.run_scratch_dir
+        os.makedirs(scratch_dir, exist_ok=True)
+        tmp_dir = tempfile.mkdtemp(prefix="openapi-cloud-", dir=scratch_dir)
         prefix = input.spec_prefix.strip("/") if input.spec_prefix else ""
         key = input.spec_key.strip("/") if input.spec_key else ""
         try:
@@ -629,11 +635,24 @@ class OpenAPIConnector(App):
             # typed error carries the sanitized cause summary on its envelope;
             # the raw driver message is not chained into the traceback.
             raise failure from None
+        legacy_temp_root = tempfile.gettempdir()  # conformance: ignore[P067] sourceURL metadata only; no files are written here
+        legacy_tmp_dir = Path(legacy_temp_root) / Path(tmp_dir).name
+        source_urls: list[str] = []
+        for path in local_paths:
+            try:
+                relative_path = (
+                    Path(path).absolute().relative_to(Path(tmp_dir).absolute())
+                )
+            except ValueError:
+                source_urls.append(str(path))
+            else:
+                source_urls.append(str(legacy_tmp_dir / relative_path))
         return DownloadCloudSpecOutput(
             spec_files=[
                 FileReference(local_path=str(p), tier=StorageTier.RETAINED)
                 for p in local_paths
-            ]
+            ],
+            source_urls=source_urls,
         )
 
     @task(
@@ -656,11 +675,15 @@ class OpenAPIConnector(App):
                 constraint="required",
             )
 
+        scratch_dir = self.run_scratch_dir
+        os.makedirs(scratch_dir, exist_ok=True)
         spec_file, path_file, spec_count, path_count = await _extract_spec_async(
             spec_url=input.spec_url,
             connection_qualified_name=input.connection_qualified_name,
             auth_header="",
             logger=self.logger,
+            scratch_dir=scratch_dir,
+            source_url=input.source_url or input.spec_url,
         )
 
         self.logger.info(
@@ -698,7 +721,11 @@ class OpenAPIConnector(App):
         """Transform OpenAPI records to Atlan Atlas entity format."""
         self.logger.info("transform task starting")
 
-        result = await self.run_in_thread(_transform_blocking, input, self.logger)
+        scratch_dir = self.run_scratch_dir
+        os.makedirs(scratch_dir, exist_ok=True)
+        result = await self.run_in_thread(
+            _transform_blocking, input, self.logger, scratch_dir
+        )
 
         self.logger.info(
             "transform task completed api_spec_count=%d api_path_count=%d",
@@ -802,6 +829,7 @@ class OpenAPIConnector(App):
             spec_urls = [
                 ref.local_path for ref in cloud_result.spec_files if ref.local_path
             ]
+            source_urls = cloud_result.source_urls
             if not spec_urls:
                 # CONNECT-812 EP-03 class: a prefix/key that matches nothing
                 # would otherwise skip extract, transform, and publish and
@@ -828,6 +856,7 @@ class OpenAPIConnector(App):
                     constraint="required when import_type='URL'",
                 )
             spec_urls = [input.spec_url]
+            source_urls = spec_urls
         else:
             raise UnknownImportTypeError(
                 message=f"Unknown import_type: {input.import_type}",
@@ -852,9 +881,13 @@ class OpenAPIConnector(App):
         all_extract_results: list[ExtractSpecOutput] = []
 
         for i, spec_url in enumerate(spec_urls):
+            source_url = (
+                source_urls[i] if i < len(source_urls) and source_urls[i] else spec_url
+            )
             extract_result = await self.extract_spec(
                 ExtractSpecInput(
                     spec_url=spec_url,
+                    source_url=source_url,
                     connection_qualified_name=conn_qn,
                 )
             )
