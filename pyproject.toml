@@ -113,11 +113,9 @@ addopts = "--timeout=300 --timeout-method=signal"
 download-components = "echo 'No Dapr components needed for OpenAPI connector'"
 start-deps = "echo 'No external deps needed — Temporal runs embedded in pytest'"
 stop-deps = "echo 'No external deps to stop'"
-# Regenerate atlan.yaml / app.yaml / app/generated/ from the pkl contract.
-# Mirrors the Makefile `generate` target. Required by the SDK Certify step
-# (build-and-publish-app.yaml runs `uv run poe generate` and hard-fails if the
-# task is missing), which gates every marketplace publish.
-generate = { shell = "pkl eval --project-dir contract -m . contract/app.pkl && uvx ruff check --fix --select F401 --quiet app/generated/*.py && uvx ruff format app/generated/*.py" }
+# Regenerate atlan.yaml, app.yaml and app/generated/ from contract/app.pkl. The
+# SDK runs the pkl and ruff versions it pins, so no version belongs here.
+generate = "python -m application_sdk.dev.pkl generate"
 
 [tool.ruff.lint]
 extend-select = ["G001", "G003", "G004", "T201", "LOG009"]

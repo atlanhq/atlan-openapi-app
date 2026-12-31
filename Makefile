@@ -1,9 +1,8 @@
 .PHONY: generate check-generate test-cloud-integration test-azure-integration
 
+# Regenerate atlan.yaml, app.yaml and app/generated/ from contract/app.pkl.
 generate:
-	pkl eval --project-dir contract -m . contract/app.pkl
-	uvx ruff check --fix --select F401 --quiet app/generated/*.py
-	uvx ruff format app/generated/*.py
+	uv run poe generate
 
 check-generate: generate
 	@git diff --exit-code app/generated/ atlan.yaml app.yaml \
